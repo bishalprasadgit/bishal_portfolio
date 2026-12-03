@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — "engineer's workspace" direction.
+ * One accent colour, charcoal surfaces, high-contrast text.
+ * Components use these via Tailwind classes (bg-surface, text-muted, …).
+ */
+@theme {
+  --color-bg: #0b0d10;
+  --color-surface: #12151a;
+  --color-surface-2: #1a1e25;
+  --color-border: #262b33;
+  --color-text: #e6e8eb;
+  --color-muted: #9aa3ad;
+  --color-accent: #4ade80;
+  --color-accent-soft: rgb(74 222 128 / 0.12);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-bg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
