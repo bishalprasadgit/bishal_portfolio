@@ -1,70 +1,62 @@
-# Getting Started with Create React App
+# Bishal Prasad — Portfolio v3
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Next.js (App Router) · TypeScript (strict) · Tailwind CSS v4 · Gemini
 
-## Available Scripts
+## Run locally
 
-In the project directory, you can run:
+```bash
+cp .env.example .env.local     # add GEMINI_API_KEY for the AI assistant
+npm install
+npm run dev                    # http://localhost:3000
+```
 
-### `npm start`
+Other scripts: `npm run lint`, `npm run typecheck`, `npm run build`.
+Requires Node.js 20.9+. Commit `package-lock.json` — CI and Docker use `npm ci`.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Structure
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+```
+src/
+  app/                  routes, layout, metadata, sitemap, robots, OG image
+    api/chat/route.ts   AI assistant endpoint (server only)
+  components/           UI, grouped by feature (layout, home, projects, command, assistant, ui)
+  config/               site-wide config (nav, SEO defaults)
+  content/              YOUR content — edit these to update the site
+  lib/
+    content.ts          content access layer (the only place UI reads content from)
+    assistant/          knowledge base, prompt, LLM interface + Gemini adapter, request schema
+    security/           rate limiter, origin + IP helpers
+    env.ts              validated server environment
+  types/                shared domain types
+```
 
-### `npm test`
+## Updating content
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Edit `src/content/*`. The build fails with a clear message if a featured project
+has no case study, a slug is duplicated, or a link isn't HTTPS. Lines containing
+`TODO` are never sent to the AI assistant.
 
-### `npm run build`
+## AI assistant
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Browser → `POST /api/chat` → origin check → rate limit (6/min, 40/day per IP) →
+size/content-type check → Zod validation → Gemini → plain-text reply.
+The API key lives only on the server. Without a key the site works and the
+assistant shows a friendly "unavailable" message.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Publishing
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+`netlify.toml` holds the build settings, so Netlify doesn't rely on dashboard
+settings left over from the old site. Before every deploy the build checks that:
 
-### `npm run eject`
+- every featured project has a case study, slugs are unique, links are HTTPS
+- **no content contains "TODO" or "lorem ipsum"**, so placeholders can't go live
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Netlify environment variables (Site configuration → Environment variables):
+`GEMINI_API_KEY`, `GEMINI_MODEL`, `NEXT_PUBLIC_SITE_URL`.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+**Docker:**
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```bash
+docker build -t bishal-portfolio .
+docker run -p 3000:3000 -e GEMINI_API_KEY=your_key bishal-portfolio
+```
